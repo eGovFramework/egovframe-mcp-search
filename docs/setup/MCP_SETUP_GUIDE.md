@@ -97,7 +97,7 @@ npx -y --package=<TGZ> egovframe-mcp-search --version
 | [Cursor](#cursor) | `~/.cursor/mcp.json` (Windows 는 `%USERPROFILE%\.cursor\mcp.json`) | 공통 JSON 형식에 `"type": "stdio"` 추가 |
 | [VS Code (GitHub Copilot)](#vs-code-github-copilot) | `~/.copilot/mcp-config.json` (Windows 는 `%USERPROFILE%\.copilot\mcp-config.json`) | 공통 JSON 형식에 `"tools": ["*"]`, `"type": "stdio"` 추가 |
 | [Cline](#cline) | Cline 패널의 MCP Servers 에서 여는 `cline_mcp_settings.json` | 공통 JSON 형식 |
-| [OpenCode](#opencode) | `opencode mcp add` 명령 | `--global` 옵션으로 전역 등록 |
+| [OpenCode](#opencode) | `opencode mcp add` 명령 | 실행한 폴더와 관계없이 전역 설정에 등록 |
 
 ### Claude Code
 
@@ -239,13 +239,15 @@ CLI 로 등록하는 방법을 권장합니다.
 
 ```bash
 # macOS, Linux
-opencode mcp add egovframe-mcp-search --global -- npx -y --package=<TGZ> egovframe-mcp-search
+opencode mcp add egovframe-mcp-search -- npx -y --package=<TGZ> egovframe-mcp-search
 
 # Windows
-opencode mcp add egovframe-mcp-search --global -- cmd /c npx -y --package=<TGZ> egovframe-mcp-search
+opencode mcp add egovframe-mcp-search -- cmd /c npx -y --package=<TGZ> egovframe-mcp-search
 ```
 
-설정 파일(`~/.config/opencode/opencode.json`)에 직접 적을 때에는 형식이 다른 클라이언트와 다릅니다. 최상위 키는 `mcp` 이고, `command` 하나에 명령과 인자를 모두 배열로 적습니다.
+위 명령은 프로젝트 폴더 안에서 실행해도 전역 설정 파일에 등록하므로, 모든 프로젝트에서 서버를 쓸 수 있습니다. 전역 설정 폴더(`~/.config/opencode/`)에 `opencode.json` 이 있으면 그 파일에, 없으면 `opencode.jsonc` 에 등록하고, 등록한 파일의 경로를 출력합니다. 특정 프로젝트에서만 쓰려면 프로젝트 루트의 `opencode.json` 에 아래 형식으로 직접 적습니다.
+
+설정 파일에 직접 적을 때에는 형식이 다른 클라이언트와 다릅니다. 최상위 키는 `mcp` 이고, `command` 하나에 명령과 인자를 모두 배열로 적습니다.
 
 ```json
 {
