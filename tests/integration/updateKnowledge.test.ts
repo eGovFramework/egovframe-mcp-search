@@ -7,7 +7,7 @@
  *
  * 임베딩 모델(models/)이 저장소에 있어야 한다 (없으면 skip).
  */
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import fs from 'fs-extra';
 import path from 'node:path';
 import os from 'node:os';
@@ -43,6 +43,30 @@ const ROW_C: SnapshotRow = { id: 'faq:300', kind: 'faq', title: '신규 행', qu
 const SEED_VERSION = '2026-01-01.0';
 const NEW_VERSION = '2026-01-02.0';
 const SEED_DIR_REL = path.join('resources', 'developer_knowledge', 'v-seed');
+
+it('상태 조회는 직전 버전을 유지하고 명시적인 롤백만 적용한다', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'egov-update-check-'));
+  vi.stubEnv('EGOV_MCP_DATA_DIR', root);
+  try {
+    await fs.ensureDir(path.join(root, 'previous'));
+    await fs.ensureDir(path.join(root, 'current'));
+    writeOverlayStateAtomic({
+      schema_version: SCHEMA_VERSION,
+      resources: { guide: { dir: 'current', previous_dir: 'previous' } },
+    });
+    const before = readOverlayState();
+    expect(await runUpdate(['--check', '--rollback=guide'])).toBe(1);
+    expect(await runUpdate(['--rollback', '--check'])).toBe(1);
+    expect(await runUpdate(['--check', '--resource=guide', '--from-file', root])).toBe(0);
+    expect(readOverlayState()).toEqual(before);
+
+    expect(await runUpdate(['--rollback=guide'])).toBe(0);
+    expect(readOverlayState()?.resources.guide?.dir).toBe('previous');
+  } finally {
+    vi.unstubAllEnvs();
+    await fs.remove(root);
+  }
+});
 
 describe.skipIf(!MODEL_PRESENT)('update CLI — developer_knowledge (from-file)', () => {
   let tmpRoot: string;

@@ -47,6 +47,11 @@ describe('parseUpdateArgs', () => {
     expect(o.rollbackTargets).toEqual(['guide']);
   });
 
+  it.each(['--rollback', '--rollback=guide'])('--check 와 %s 는 순서에 관계없이 거부한다', (rollback) => {
+    expect(() => parseUpdateArgs(['--check', rollback])).toThrow(/--check.*--rollback/);
+    expect(() => parseUpdateArgs([rollback, '--check'])).toThrow(/--check.*--rollback/);
+  });
+
   it('알 수 없는 옵션/리소스는 거부', () => {
     expect(() => parseUpdateArgs(['--unknown'])).toThrow(/알 수 없는 옵션/);
     expect(() => parseUpdateArgs(['--resource=sqlite'])).toThrow(/알 수 없는 리소스/);

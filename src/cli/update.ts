@@ -137,6 +137,10 @@ export function parseUpdateArgs(argv: string[]): UpdateOptions {
     }
   }
 
+  if (options.check && options.rollback) {
+    throw new Error('--check 와 --rollback 은 함께 사용할 수 없습니다.');
+  }
+
   if (resourceSelection.length > 0) {
     options.resources = [...new Set(resourceSelection)];
   }
