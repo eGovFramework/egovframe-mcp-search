@@ -17,7 +17,7 @@ import { extractTarGz } from '../../utils/tarSafe.js';
 import {
   CLI_FILE,
   RESOURCE_LABELS,
-  overlayResourceDir,
+  createResourceDir,
   commitResourceState,
   pruneOldVersions,
   type UpdateOptions,
@@ -40,6 +40,7 @@ export async function updateComponents(options: UpdateOptions): Promise<Componen
   let targetVersion: string;
   let origin: ResourceState['origin'];
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'egov-update-comp-'));
+  let pendingDir: string | undefined;
 
   try {
     let tarPath: string;
@@ -76,8 +77,8 @@ export async function updateComponents(options: UpdateOptions): Promise<Componen
     }
 
     // 트리 교체 — 임베딩 0, SQLite 미변경
-    const { abs: versionDir, rel: versionRel } = overlayResourceDir('common_components', targetVersion);
-    await fs.remove(versionDir);
+    const { abs: versionDir, rel: versionRel } = await createResourceDir('common_components', targetVersion);
+    pendingDir = versionDir;
     const stats = extractTarGz(tarPath, versionDir, { stripComponents: 1 });
 
     // 검증 프로브
@@ -98,6 +99,7 @@ export async function updateComponents(options: UpdateOptions): Promise<Componen
       origin,
       applied_at: new Date().toISOString(),
     });
+    pendingDir = undefined;
     await pruneOldVersions('common_components', [versionRel, previousDir]);
 
     // 메타 버전 불일치 경고 — 목록·설명·FTS 는 동봉 메타 기준
@@ -108,6 +110,7 @@ export async function updateComponents(options: UpdateOptions): Promise<Componen
 
     return { version: targetVersion, files: stats.files, metadataVersion };
   } finally {
+    if (pendingDir) await fs.remove(pendingDir).catch(() => {});
     await fs.remove(tmpDir).catch(() => {});
   }
 }

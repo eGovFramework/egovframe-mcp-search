@@ -150,6 +150,8 @@ describe.skipIf(!MODEL_PRESENT)('update CLI — developer_knowledge (from-file)'
 
     const entry = readOverlayState()?.resources.developer_knowledge;
     expect(entry?.dir).toBe(SEED_DIR_REL);
+    expect(entry?.version).toBe(SEED_VERSION);
+    expect(entry?.row_count).toBe(2);
     expect(entry?.previous_dir).toBeUndefined();
 
     // 복귀한 디렉토리는 시드 상태 (A, B + PDF)

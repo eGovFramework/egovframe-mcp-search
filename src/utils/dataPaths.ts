@@ -57,7 +57,7 @@ const VECTOR_RESOURCES: ReadonlySet<ResourceName> = new Set([
   'guide',
 ]);
 
-export interface ResourceState {
+interface ResourceMetadata {
   /** 적용된 버전 (dataset_version 또는 git 태그) */
   version?: string;
   /** common_components 전용: 소스 트리 태그 (version 과 동일 의미, 별칭) */
@@ -68,15 +68,19 @@ export interface ResourceState {
   applied_at?: string;
   /** 출처: 번들(build-index) / 릴리스 다운로드 / 반입 파일 / 사용자 지정 경로 */
   origin?: 'bundled' | 'release' | 'from-file' | 'user-path';
-  /** 오버레이 전용: 오버레이 루트 기준 활성 버전 디렉토리 상대 경로 */
-  dir?: string;
-  /** 오버레이 전용: 직전 버전 디렉토리 상대 경로 (rollback 대상) */
-  previous_dir?: string;
   /** 벡터 리소스 전용: 적용 당시 임베딩 모델 ID */
   embedding_model?: string;
   row_count?: number;
   chunk_count?: number;
   file_count?: number;
+}
+
+export interface ResourceState extends ResourceMetadata {
+  /** 오버레이 루트 기준 활성 디렉토리와 직전 적용본 한 세대 */
+  dir?: string;
+  previous_dir?: string;
+  /** 기존 상태 파일에는 직전 디렉토리만 있고 메타데이터가 없다. */
+  previous_metadata?: ResourceMetadata;
 }
 
 export interface StateFile {

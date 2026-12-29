@@ -234,12 +234,13 @@ async function rollbackResources(targets: ResourceName[]): Promise<number> {
     // if (SQLITE_RESOURCES.includes(resource)) sqliteTouched = true;
 
     if (entry.previous_dir && await fs.pathExists(path.join(getOverlayRoot(), entry.previous_dir))) {
-      // 직전 버전으로 포인터 교체
+      // 구형 상태 파일에서는 직전본의 태그·건수·출처를 추측하지 않는다.
       state.resources[resource] = {
-        ...entry,
+        ...(entry.previous_metadata ?? {
+          embedding_model: entry.embedding_model,
+          metadata_version: entry.metadata_version,
+        }),
         dir: entry.previous_dir,
-        previous_dir: undefined,
-        version: undefined, // 버전 표기는 직전본 기준으로 불명확 — 미기재
         applied_at: new Date().toISOString(),
       };
       console.error(`  ✓ ${label}: 직전 버전 디렉토리로 복귀`);

@@ -23,7 +23,7 @@ import { runGit, EGOVDOCS_REPO } from '../../scripts/templateSources.js';
 import {
   CLI_FILE,
   RESOURCE_LABELS,
-  overlayResourceDir,
+  createResourceDir,
   commitResourceState,
   pruneOldVersions,
   type UpdateOptions,
@@ -81,6 +81,7 @@ export async function updateGuide(options: UpdateOptions): Promise<GuideUpdateRe
   let mdRoot: string;
   let origin: ResourceState['origin'];
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'egov-update-guide-'));
+  let pendingDir: string | undefined;
 
   try {
     if (options.fromFileDir) {
@@ -118,9 +119,8 @@ export async function updateGuide(options: UpdateOptions): Promise<GuideUpdateRe
     }
 
     // 전량 재인덱싱 — 새 버전 디렉토리에 새 테이블 구축
-    const { abs: versionDir, rel: versionRel } = overlayResourceDir('guide', targetVersion);
-    await fs.remove(versionDir);
-    await fs.ensureDir(versionDir);
+    const { abs: versionDir, rel: versionRel } = await createResourceDir('guide', targetVersion);
+    pendingDir = versionDir;
 
     const manager = new GuideSearchManager(versionDir);
     await manager.initialize(); // 빈 디렉토리 → 새 테이블 생성
@@ -141,10 +141,12 @@ export async function updateGuide(options: UpdateOptions): Promise<GuideUpdateRe
       embedding_model: EMBEDDING_MODEL_ID,
       applied_at: new Date().toISOString(),
     });
+    pendingDir = undefined;
     await pruneOldVersions('guide', [versionRel, previousDir]);
 
     return { version: targetVersion, chunks: stats.totalChunks };
   } finally {
+    if (pendingDir) await fs.remove(pendingDir).catch(() => {});
     await fs.remove(tmpDir).catch(() => {});
   }
 }
