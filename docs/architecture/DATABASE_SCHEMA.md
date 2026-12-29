@@ -60,10 +60,10 @@ knowledge-base/
 <사용자 데이터 디렉토리>/
 ├── state.json                           # 리소스별 적용 버전과 사용 중인 디렉토리
 └── resources/
-    ├── developer_knowledge/v-<버전>/
+    ├── developer_knowledge/v-<버전>-<적용 식별자>/
     │   ├── developer_knowledge.lance/
     │   └── snapshot.applied.jsonl.gz    # 다음 갱신에서 바뀐 행을 찾는 기준
-    └── guide/v-<버전>/
+    └── guide/v-<버전>-<적용 식별자>/
         └── egovframe_guide.lance/
 ```
 

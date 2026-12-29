@@ -33,7 +33,7 @@ import { DeveloperKnowledgeManager } from '../../rag/knowledgeManager.js';
 import {
   CLI_FILE,
   RESOURCE_LABELS,
-  overlayResourceDir,
+  createResourceDir,
   commitResourceState,
   pruneOldVersions,
   type UpdateOptions,
@@ -56,6 +56,7 @@ export async function updateDeveloperKnowledge(options: UpdateOptions): Promise<
   let snapshotPath: string;
   let origin: ResourceState['origin'];
   let tmpDir: string | null = null;
+  let pendingDir: string | undefined;
 
   if (options.fromFileDir) {
     manifestPath = path.join(options.fromFileDir, MANIFEST_FILENAME);
@@ -124,8 +125,8 @@ export async function updateDeveloperKnowledge(options: UpdateOptions): Promise<
     if (!await fs.pathExists(sourceTable)) {
       throw new Error('developer_knowledge.lance 를 찾을 수 없습니다 — 패키지 설치가 손상되었을 수 있습니다.');
     }
-    const { abs: versionDir, rel: versionRel } = overlayResourceDir('developer_knowledge', manifest.dataset_version);
-    await fs.remove(versionDir);
+    const { abs: versionDir, rel: versionRel } = await createResourceDir('developer_knowledge', manifest.dataset_version);
+    pendingDir = versionDir;
     await fs.copy(sourceTable, path.join(versionDir, 'developer_knowledge.lance'));
 
     const manager = new DeveloperKnowledgeManager(versionDir);
@@ -206,6 +207,7 @@ export async function updateDeveloperKnowledge(options: UpdateOptions): Promise<
       embedding_model: EMBEDDING_MODEL_ID,
       applied_at: new Date().toISOString(),
     });
+    pendingDir = undefined;
     await pruneOldVersions('developer_knowledge', [versionRel, previousDir]);
 
     return {
@@ -216,6 +218,7 @@ export async function updateDeveloperKnowledge(options: UpdateOptions): Promise<
       fullRebuild,
     };
   } finally {
+    if (pendingDir) await fs.remove(pendingDir).catch(() => {});
     if (tmpDir) await fs.remove(tmpDir).catch(() => {});
   }
 }
