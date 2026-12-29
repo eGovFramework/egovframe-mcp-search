@@ -55,6 +55,24 @@ it('직전 소스의 태그와 파일 수를 복원하고 되돌린 버전을 �
   expect(resolveResource('common_components').source).toBe('bundled');
 });
 
+it('조회와 롤백을 함께 요청하면 상태를 보존하고 별칭이 중복된 롤백도 한 세대만 되돌린다', async () => {
+  expect(await components('v1', first)).toBe(0);
+  expect(await components('v2', second, '--keep-previous')).toBe(0);
+  const before = readOverlayState();
+  const rollback = '--rollback=components,common_components';
+  expect(await runUpdate(['--check', rollback])).toBe(1);
+  expect(readOverlayState()).toEqual(before);
+  expect(await activePom()).toBe('two');
+
+  expect(await runUpdate([rollback])).toBe(0);
+  expect(await activePom()).toBe('one');
+  expect(readOverlayState()?.resources.common_components).toMatchObject({
+    source_version: 'v1', file_count: 1,
+  });
+  expect(await components('v2', second)).toBe(0);
+  expect(await activePom()).toBe('two');
+});
+
 it('직전 경로만 저장된 구형 상태에서 새 버전의 표시와 건수를 물려받지 않는다', async () => {
   const previous = path.join('resources', 'common_components', 'v-old');
   await fs.outputFile(path.join(getOverlayRoot(), previous, 'pom.xml'), 'old');

@@ -116,10 +116,8 @@ export function parseUpdateArgs(argv: string[]): UpdateOptions {
     else if (arg === '--rollback') options.rollback = true;
     else if (arg.startsWith('--rollback=')) {
       options.rollback = true;
-      options.rollbackTargets = arg
-        .slice('--rollback='.length)
-        .split(',')
-        .map(resolveResourceName);
+      const targets = arg.slice('--rollback='.length).split(',').map(resolveResourceName);
+      options.rollbackTargets = [...new Set(targets)];
     } else if (arg === '--from-file' || arg.startsWith('--from-file=')) {
       options.fromFileDir = path.resolve(takeValue('--from-file'));
     } else if (arg === '--resource' || arg.startsWith('--resource=')) {

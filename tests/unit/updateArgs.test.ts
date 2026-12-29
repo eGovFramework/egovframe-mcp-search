@@ -47,7 +47,14 @@ describe('parseUpdateArgs', () => {
     expect(o.rollbackTargets).toEqual(['guide']);
   });
 
-  it.each(['--rollback', '--rollback=guide'])('--check 와 %s 는 순서에 관계없이 거부한다', (rollback) => {
+  it('롤백 대상은 별칭을 해석한 뒤 처음 지정한 순서로 한 번씩만 선택한다', () => {
+    const o = parseUpdateArgs([
+      '--rollback=guide,knowledge,components,guide,developer_knowledge,common_components',
+    ]);
+    expect(o.rollbackTargets).toEqual(['guide', 'developer_knowledge', 'common_components']);
+  });
+
+  it.each(['--rollback', '--rollback=guide', '--rollback=guide,guide'])('--check 와 %s 는 순서에 관계없이 거부한다', (rollback) => {
     expect(() => parseUpdateArgs(['--check', rollback])).toThrow(/--check.*--rollback/);
     expect(() => parseUpdateArgs([rollback, '--check'])).toThrow(/--check.*--rollback/);
   });
