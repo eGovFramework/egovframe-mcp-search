@@ -11,6 +11,7 @@ import { getSQLiteDBPath } from '../utils/projectPath.js';
 import {
   COMPATIBILITY_GENERIC_WORDS,
   COMPONENT_GENERIC_WORDS,
+  MAX_KEYWORD_QUERY_LENGTH,
   MAX_SEARCH_TERMS,
   codePointLength,
   extractSearchTerms,
@@ -346,7 +347,7 @@ export class SQLiteManager {
   ): { rows: CompatibilitySoftware[]; total: number } {
     const page: SqlPage = { limit: toSqlLimit(limit), offset: 0 };
     // OR 가 없는 query 로 다룬다 (OR 가 있을 때만 적용하는 규칙도 따르지 않는다)
-    const parsed: KeywordQuery = { ...parseKeywordQuery(query), orQuery: false };
+    const parsed: KeywordQuery = { ...parseCompatibilityQuery(query), orQuery: false };
     const { allTerms } = this.matchAllTerms<CompatibilitySoftware>(
       COMPATIBILITY_SEARCH_ALL_COLUMNS,
       parsed,
@@ -387,7 +388,7 @@ export class SQLiteManager {
     const filter = this.buildCompatibilityFilter(options.filters ?? {});
     const page: SqlPage = { limit: toSqlLimit(options.limit), offset: toSqlOffset(options.offset) };
 
-    const query = parseKeywordQuery(options.query ?? '');
+    const query = parseCompatibilityQuery(options.query ?? '');
     if (query.terms.length > 0) {
       return this.keywordSearch<Row>(target, query, filter, page);
     }
@@ -1521,6 +1522,8 @@ interface KeywordSearchTarget {
    * 검색어가 어떤 컬럼과 견줄 수 없는 꼴이면 그 컬럼의 조건은 돌려주지 않는다. 그런 컬럼이 없는 대상은 생략한다
    */
   termConditions?: (term: string) => SqlExpression[];
+  /** 제품과 버전을 하나로 검색할 때는 일반 부분 일치를 대신합니다. */
+  productMatcher?: (term: string) => TermMatcher | null;
   /**
    * 이 대상의 모든 항목에 해당해 행을 가려 주지 못하는 낱말 (소문자). 언제 검색어에서 빼는지는 selectSearchTerms 가
    * 정한다. 영어 기능어는 어느 대상에나 적용하므로 여기에 넣지 않는다 (utils/fts5Query 의 ENGLISH_FUNCTION_WORDS)
@@ -1637,6 +1640,8 @@ function countOf(conditions: SqlExpression[]): SqlExpression {
  * LIKE 패턴을 만들 수 없는 값(containsPattern)은 어떤 행과도 일치하지 않는 것으로 보고 null 을 돌려준다.
  */
 function termMatcher(target: KeywordSearchTarget, term: string): TermMatcher | null {
+  const product = target.productMatcher?.(term);
+  if (product) return product;
   const pattern = containsPattern(term);
   if (pattern === null) {
     return null;
@@ -1708,6 +1713,35 @@ function flexibleTermMatcher(target: KeywordSearchTarget, term: string): TermMat
   };
 }
 
+// Spring 제품 버전은 eGovFrame 호환 버전이 아닙니다. 대체 검색에서도 제품명과 버전을 분리하지 않습니다.
+function parseCompatibilityQuery(raw: string): KeywordQuery {
+  const query = raw.slice(0, MAX_KEYWORD_QUERY_LENGTH).replace(
+    /\bspring[\s_-]*(boot|framework)[\s_-]+v?(\d+(?:\.\d+){0,2})(?:\.x)?\b/gi,
+    'Spring$1$2',
+  );
+  return parseKeywordQuery(query);
+}
+
+function springProductMatcher(term: string): TermMatcher | null {
+  const spring = /^spring(boot|framework)(\d+(?:\.\d+){0,2})$/i.exec(term);
+  if (!spring) return null;
+
+  // 패치 번호 4.2.1과 4.2.10을 구별하고 4.2 계열에는 두 버전을 모두 포함합니다.
+  const key = term.toLowerCase();
+  const match = (columns: string[]) => anyOf(columns.map(column => ({
+    sql: `lower(replace(replace(replace(${column}, '-', ''), '_', ''), ' ', '') || ' ') GLOB ?`,
+    params: [`*${key}[^0-9]*`],
+  })));
+  const combined = "(cs.product_name || ' ' || cs.product_version)";
+  return {
+    key,
+    matches: match([...COMPATIBILITY_SEARCH.searchColumns, combined]),
+    inName: match([...COMPATIBILITY_SEARCH.nameColumns, combined]),
+    midWordOnly: null,
+    midWordOnlyInName: null,
+  };
+}
+
 /** 확인일자와 견줄 수 있는 검색어의 꼴: YYYY, YYYY-MM, YYYY-MM-DD */
 const DATE_PREFIX_TERM = /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/;
 
@@ -1762,6 +1796,7 @@ const COMPATIBILITY_SEARCH: KeywordSearchTarget = {
   nameColumns: ['cs.product_name', 'cs.product_version'],
   // 프레임워크 버전과 확인일자는 부분 문자열이 아닌 규칙으로 견준다
   termConditions: compatibilityTermConditions,
+  productMatcher: springProductMatcher,
   // 목록의 모든 행이 이 프레임워크와의 호환성에 관한 것이다 ('eGovFrame 4.3 호환 CMS' 의 'eGovFrame')
   genericTerms: COMPATIBILITY_GENERIC_WORDS,
   defaultOrder: COMPATIBILITY_NEWEST_FIRST,
