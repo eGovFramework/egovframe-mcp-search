@@ -45,7 +45,10 @@ export async function loadVectorRows(table: lancedb.Table, columns: string[] = [
 
 /** 질의 임베딩을 주어진 벡터로 대신한다 (모델을 불러오지 않는다). afterEach 에서 vi.restoreAllMocks() 로 되돌린다. */
 export function useQueryVector(vector: ArrayLike<number>): void {
-  vi.spyOn(getEmbedder(), "embed").mockResolvedValue(Float32Array.from(vector));
+  const embedder = getEmbedder();
+  // 전수 검색에서 매번 spy를 겹치면 복원 후에도 이전 spy가 남아 실제 임베딩 호출이 재귀합니다.
+  if (!vi.isMockFunction(embedder.embed)) vi.spyOn(embedder, "embed");
+  vi.mocked(embedder.embed).mockResolvedValue(Float32Array.from(vector));
 }
 
 /** 내적. 저장된 벡터는 모두 정규화되어 있어 내적이 곧 코사인 유사도다. */
