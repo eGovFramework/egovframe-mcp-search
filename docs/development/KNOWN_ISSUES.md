@@ -22,7 +22,7 @@
 7. [호환 소프트웨어](#7-호환-소프트웨어) (CS-1 ~ CS-5)
 8. [의미 검색 (공식 가이드, 개발자 지식)](#8-의미-검색-공식-가이드-개발자-지식) (VS-1, VS-3 ~ VS-13)
 9. [프로토콜, 로그, 패키징](#9-프로토콜-로그-패키징) (PR-1 ~ PR-10)
-10. [테스트 코드](#10-테스트-코드) (TS-1 ~ TS-5)
+10. [테스트 코드](#10-테스트-코드) (TS-1 ~ TS-3, TS-5)
 11. [결정이 필요한 항목](#11-결정이-필요한-항목) (DC-1 ~ DC-17)
 
 ## 1. 먼저 볼 것
@@ -701,13 +701,6 @@
 - **재현**: `TMPDIR` 를 빈 디렉토리로 주고 `npx vitest run tests/integration/dispatcher.test.ts` 를 실행하면 그 아래에 빈 `egov-mcp-test-data-*` 디렉토리가 하나 남습니다. `--pool=forks` 와 `--pool=threads` 가 같고, `tests/unit/guideFrontMatter.test.ts` 도 하나를 남깁니다 (vitest 1.6.1).
 - **원인**: `tests/integration/_helper.ts` 의 `ISOLATED_DATA_DIR` 를 모듈 최상위에서 `fs.mkdtempSync` 로 만들고, 정리를 vitest 워커에서 실행되지 않는 `process.once("exit")` 에 맡깁니다.
 - **고칠 방법**: 디렉토리를 `createMcpClient` 안에서 클라이언트마다 만들고, 돌려줄 클라이언트의 `close` 를 감싸 연결을 닫은 뒤 그 디렉토리를 지우게 합니다 (모든 테스트가 `client.close()` 를 부릅니다). 사본에서 이렇게 고치고 `dispatcher.test.ts`, `guideFrontMatter.test.ts`, `helperIsolation.test.ts`, `server.test.ts` 를 실행하면 24건이 모두 통과하고 남는 디렉토리가 없었습니다.
-
-### TS-4. 건너뛰고 있는 `updateSqliteResources.test.ts` 를 되살리면 git 이 추적하는 파일이 바뀝니다 (낮음)
-
-- **지금의 동작**: 이 테스트는 호환 소프트웨어 갱신이 비활성화된 동안 `describe.skip` 으로 건너뜁니다. 되살려 실행하면 `knowledge-base/state.json` 이 리소스별 버전이 빠진 테스트용 내용으로 남고, `knowledge-base/egovframe.db` 의 저널 모드가 `wal` 로 바뀝니다. 이대로 커밋하면 배포 DB 가 WAL 모드가 되어 쓰기 권한이 없는 설치 위치에서 첫 조회가 실패합니다([BI-11](#bi-11-finalizefordistribution-의-주석이-wal-모드-db-의-실패-모습을-실제와-다르게-적습니다-참고)). 파일 머리 주석의 "읽기 전용 복사로 사용", "번들 state.json 은 없을 때만 임시로 만들었다가 정리한다" 도 코드와 다릅니다. 기대하는 동작은 테스트가 끝나면 두 파일이 그대로인 것입니다.
-- **재현**: 저장소의 사본에서 `describe.skip(...)` 줄을 그 위 주석의 `describe.skipIf(...)` 줄로 바꾸고 `npx vitest run tests/integration/updateSqliteResources.test.ts` 를 실행하면, `state.json` 이 `{"schema_version": 1, "generated_at": "it-base-2-신규번들", "resources": {}}` 가 되고 DB 의 해시가 바뀌며 `journal_mode` 가 `wal` 입니다. 갱신 코드가 비활성화된 동안에는 세 케이스 가운데 두 개도 실패합니다.
-- **원인**: `setBundledGeneratedAt` 이 `state.json` 을 조건 없이 덮어쓰는데 `afterAll` 은 그 파일이 원래 없었을 때만 지웁니다 (지금은 `state.json` 이 동봉되어 있습니다). `countRows` 가 동봉 DB 를 `new SQLiteManager(dbPath)` 로 쓰기 모드로 열고, 쓰기 모드의 생성자가 저널 모드를 WAL 로 바꿉니다.
-- **고칠 방법**: `beforeAll` 에서 `state.json` 의 원래 내용을 읽어 두고 `afterAll` 에서 그 내용으로 되돌리며(원래 없었으면 지웁니다), `countRows` 는 `new SQLiteManager(dbPath, { readonly: true })` 로 엽니다. 파일 머리 주석도 코드에 맞게 고칩니다. 사본에서 두 가지를 넣고 되살린 테스트를 실행하면 두 파일의 해시가 그대로인 것을 확인했습니다. 갱신을 다시 켠 상태에서 세 케이스가 통과하는지는 확인하지 않았습니다.
 
 ### TS-5. `searchKnowledge.test.ts` 의 케이스 이름과 주석이 단언이나 지금의 최댓값과 다릅니다 (참고)
 
