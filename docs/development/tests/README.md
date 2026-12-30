@@ -24,7 +24,7 @@
 | `dispatcher.test.ts` | 진입점(`build/index.js`)의 인자 처리: `--version`, `--help`, 알 수 없는 명령 | [dispatcher.test.md](./dispatcher.test.md) |
 | `ensureTemplateSources.test.ts` | `build-index` 가 쓰는 템플릿 소스 확보와 버전 태그 선택, 소스 버전 표기 | [ensureTemplateSources.test.md](./ensureTemplateSources.test.md) |
 | `updateKnowledge.test.ts` | update CLI 의 개발자 지식 증분 갱신과 롤백 | [updateKnowledge.test.md](./updateKnowledge.test.md) |
-| `updateSqliteResources.test.ts` | update CLI 의 호환 소프트웨어(SQLite) 갱신. 기능이 비활성화된 동안 `describe.skip` 으로 건너뜀 | [updateSqliteResources.test.md](./updateSqliteResources.test.md) |
+| `updateSqliteResources.test.ts` | CLI 의 호환 소프트웨어 갱신·롤백 제한과 SQLite 사본의 반입·재구성·번들 복귀 | [updateSqliteResources.test.md](./updateSqliteResources.test.md) |
 
 ### 단위 테스트 (`tests/unit`)
 
@@ -169,7 +169,6 @@
 | 공식 가이드 원문(`templates/egovframe_guide`)이 없음 | `guideChunkCorpus.test.ts` 전체, `guideFrontMatter.test.ts` 가운데 공식 가이드 원문 전체를 읽는 묶음 |
 | 동봉 LanceDB 테이블(`knowledge-base/egovframe_guide.lance`, `knowledge-base/developer_knowledge.lance`) 가운데 하나라도 없음 | 단위 테스트 가운데 동봉 테이블을 읽는 묶음. 두 테이블이 모두 있는지로 판정하므로, 하나만 없어도 다른 테이블을 읽는 묶음까지 건너뜀 |
 | 적용가이드 PDF(`templates/developer_knowledge/` 의 `.pdf`)가 없음 | `pdfKnowledgeChunks.test.ts` 가운데 동봉 PDF 를 읽는 묶음 |
-| `describe.skip` | `updateSqliteResources.test.ts` 전체 (호환 소프트웨어 갱신 기능이 비활성화된 동안) |
 | Windows 이거나 root 계정으로 실행 | 파일 권한을 막아서 확인하는 케이스 (`componentFsErrors.test.ts`, `embedder.test.ts`, `sqliteReadonly.test.ts` 의 일부) |
 
 임베딩 모델은 `npm run fetch-model` 로 받고, 공통컴포넌트 소스와 공식 가이드 원문은 `git submodule update --init` 로 받습니다. 동봉 LanceDB 테이블과 적용가이드 PDF 는 git 이 추적하는 파일이라서 저장소를 클론하면 함께 받아집니다.
@@ -180,7 +179,7 @@
 
 테스트는 저장소의 지식베이스 파일(`knowledge-base/`)을 바꾸지 않습니다. 서버는 `knowledge-base/egovframe.db` 를 읽기 전용으로 열고, 쓰기가 필요한 테스트는 임시 디렉터리나 메모리에 새로 만든 DB 와 테이블을 씁니다. 이 성질은 두 케이스가 확인합니다. `searchKnowledge.test.ts` 의 마지막 케이스는 조회 전후의 `knowledge-base/egovframe.db` 해시를 비교하고, 단위 테스트 `bundledKeywordSearch.test.ts` 의 마지막 케이스는 DB 파일의 해시와 `knowledge-base/` 의 파일 목록이 조회 전과 같은지를 확인합니다.
 
-건너뛰고 있는 `updateSqliteResources.test.ts` 는 예외입니다. 지금 내용 그대로 되살리면 `knowledge-base/` 의 파일을 쓰므로, 되살리기 전에 [해당 문서](./updateSqliteResources.test.md)의 주의 사항을 읽습니다.
+`updateSqliteResources.test.ts` 는 패키지 교체 상황을 만들 때 임시 사본의 기준 시각만 바꿉니다. 동봉된 상태 파일과 DB 는 읽기만 합니다.
 
 ## 자주 쓰는 실행 명령
 

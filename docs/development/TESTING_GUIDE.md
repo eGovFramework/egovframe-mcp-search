@@ -34,7 +34,7 @@ npx tsc -p tsconfig.tests.json                    # 테스트 코드의 타입 �
 | `dispatcher.test.ts` | 진입점의 `--version`, `--help`, 알 수 없는 명령 처리와 stdout 에 아무것도 쓰지 않는지 |
 | `ensureTemplateSources.test.ts` | `build-index` 가 가이드와 공통컴포넌트 소스를 확보하는 과정과 소스의 버전 표기를 읽는 규칙. 임시 디렉토리의 로컬 git 저장소를 쓰며 네트워크에 접근하지 않습니다. |
 | `updateKnowledge.test.ts` | `update --from-file` 의 개발자 지식 증분 갱신과 롤백. 임시 사용자 데이터 디렉토리를 씁니다. |
-| `updateSqliteResources.test.ts` | `update` 의 호환 소프트웨어 갱신. 이 기능이 비활성화되어 있어 `describe.skip` 으로 건너뜁니다. |
+| `updateSqliteResources.test.ts` | CLI 가 호환 소프트웨어 갱신·롤백을 건너뛰는지, SQLite 모듈이 임시 사본에만 반입·재적용하고 마지막 적용분이 없어지면 번들로 복귀하는지 |
 
 단위 테스트(`tests/unit/`)는 `src/` 의 모듈을 직접 불러서 검증합니다. 이름이 `_` 로 시작하는 파일은 테스트가 함께 쓰는 고정 데이터와 도우미입니다.
 
@@ -60,7 +60,7 @@ npx tsc -p tsconfig.tests.json                    # 테스트 코드의 타입 �
 | 공통컴포넌트 소스 (`templates/common-components-src`) | 실제 소스 파일, DDL, DML 내용을 읽는 테스트, 사용 테이블 목록을 실제 소스 트리에서 도출하는 테스트 | `git submodule update --init templates/common-components-src` |
 | 가이드 원문 (`templates/egovframe_guide`) | 가이드 원문 전체의 프론트매터와 청킹을 검사하는 테스트 | `git submodule update --init templates/egovframe_guide` |
 
-`updateSqliteResources.test.ts` 는 자원과 관계없이 항상 건너뛰므로, 세 자원을 모두 준비하면 이 파일의 테스트만 `skipped` 로 남습니다. 다만 파일 권한을 바꿔 보는 일부 테스트는 Windows 와 root 계정에서 건너뜁니다.
+`updateSqliteResources.test.ts` 는 동봉된 DB 와 상태 파일만 있으면 실행할 수 있습니다. 파일 권한을 바꿔 보는 일부 테스트는 Windows 와 root 계정에서 건너뜁니다.
 
 ## MCP 서버 수동 확인
 
