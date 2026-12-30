@@ -77,6 +77,7 @@ describe.skipIf(!HAS_BUNDLED_TABLES)("가이드 검색 — 전수 검색", () =>
     vi.restoreAllMocks();
   });
 
+  // 청크마다 전체 색인을 검색하므로 이 검사에만 더 긴 실행 시간을 허용합니다.
   it("모든 청크는 자기 벡터로 검색하면 거리 0 으로 찾을 수 있다", async () => {
     const unreachable: string[] = [];
     for (const row of rows) {
@@ -87,7 +88,7 @@ describe.skipIf(!HAS_BUNDLED_TABLES)("가이드 검색 — 전수 검색", () =>
       if (!self || Math.abs(self.score) > 1e-4) unreachable.push(row.id);
     }
     expect(unreachable).toEqual([]);
-  });
+  }, 120_000);
 
   it("결과는 테이블 전체에서 가장 가까운 청크들이다", async () => {
     const byId = new Map(rows.map((row) => [row.id, row]));
