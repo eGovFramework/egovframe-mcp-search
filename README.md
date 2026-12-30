@@ -203,6 +203,8 @@ User: "eGovFrame 4.3 에서 검증된 CMS 솔루션이 뭐가 있어?"
 
 `## 호환 소프트웨어 검색 결과` 아래의 JSON 에 조건에 맞는 전체 건수(`total`)와 제품 목록(`software`)이 확인일자가 최근인 순서로 나옵니다.
 
+`frameworkVersion`은 표준프레임워크 버전입니다. Spring 제품 버전은 `query`에 `Spring Boot 4.1.4`, `Spring Boot 4.2.x`, `Spring Framework 7`처럼 입력합니다. 호환 소프트웨어 검색에서는 제품명과 버전을 묶어 찾습니다. 검색 결과는 제품 설명 등에 있는 표기이며, 센터의 Spring 지원 여부를 뜻하지 않습니다.
+
 ### 예시 4. 공통컴포넌트 의존성 확인
 
 ```text

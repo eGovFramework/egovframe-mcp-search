@@ -188,6 +188,29 @@ describe("SQLiteManager 키워드 검색", () => {
       expect(productNames("4.3")).toEqual(["JEUS"]);
     });
 
+    it.each([
+      ["Spring Boot 4.1.4", "4.1"],
+      ["spring-boot 4.2.1", "4.2"],
+      ["Spring Framework 7", "7.0"],
+    ])("검색어 %s의 버전을 표준프레임워크 호환 버전으로 사용하지 않습니다", (query, version) => {
+      sqlite.addCompatibilitySoftwareBatch([software("Other", version, "Vendor", "Spring Boot 3.5")]);
+      expect(sqlite.queryCompatibleSoftware({ query }).total).toBe(0);
+      sqlite.addCompatibilitySoftwareBatch([software("Adapter", "5.1", "Vendor", query.replace("-", " "))]);
+      expect(productNames(query)).toEqual(["Adapter"]);
+      expect(sqlite.queryCompatibleSoftware({ query }).rows.map(row => row.product_name)).toEqual(["Adapter"]);
+      expect(productNames(version)).toContain("Other");
+    });
+
+    it("Boot 4.2.x와 4.20 및 패치 번호를 구별합니다", () => {
+      sqlite.addCompatibilitySoftwareBatch([
+        software("Current", "5.1", "Vendor", "Spring Boot 4.2.1"),
+        software("Later", "5.1", "Vendor", "Spring Boot 4.20.1"),
+        software("Patch", "5.1", "Vendor", "Spring Boot 4.2.10"),
+      ]);
+      expect(productNames("Spring Boot 4.2.x")).toEqual(["Current", "Patch"]);
+      expect(productNames("Spring Boot 4.2.1")).toEqual(["Current"]);
+    });
+
     it("제품 버전 표기로도 찾는다", () => {
       // 'Tibero 1.0' 은 product_version 에만 있다
       expect(productNames("Tibero 1.0")).toEqual(["Tibero"]);
