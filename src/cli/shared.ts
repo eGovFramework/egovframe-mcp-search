@@ -66,6 +66,14 @@ export function overlayResourceDir(resource: ResourceName, version: string): {
   return { abs: path.join(getOverlayRoot(), rel), rel };
 }
 
+/** 태그가 같아도 활성본과 직전본을 덮지 않게, 적용마다 새 디렉토리를 할당한다. */
+export async function createResourceDir(resource: ResourceName, version: string) {
+  const prefix = overlayResourceDir(resource, version);
+  await fs.ensureDir(path.dirname(prefix.abs));
+  const abs = await fs.mkdtemp(`${prefix.abs}-`);
+  return { abs, rel: path.relative(getOverlayRoot(), abs) };
+}
+
 /** 오버레이 state 에 리소스 항목을 반영하고 원자 교체로 기록 */
 export function commitResourceState(resource: ResourceName, entry: ResourceState): void {
   const state: StateFile = readOverlayState() ?? {
@@ -75,6 +83,11 @@ export function commitResourceState(resource: ResourceName, entry: ResourceState
   state.schema_version = SCHEMA_VERSION;
   state.embedding_model = { id: EMBEDDING_MODEL_ID };
   state.generated_at = new Date().toISOString();
+  const current = state.resources[resource];
+  if (entry.previous_dir && current?.dir === entry.previous_dir) {
+    const { dir, previous_dir, previous_metadata, ...metadata } = current;
+    entry.previous_metadata = metadata;
+  }
   state.resources[resource] = entry;
   writeOverlayStateAtomic(state);
 }
@@ -82,11 +95,12 @@ export function commitResourceState(resource: ResourceName, entry: ResourceState
 /** active/previous 를 제외한 옛 버전 디렉토리 정리 (실패해도 다음 실행에서 재시도) */
 export async function pruneOldVersions(resource: ResourceName, keepRel: Array<string | undefined>): Promise<void> {
   const base = path.join(getOverlayRoot(), 'resources', resource);
-  if (!await fs.pathExists(base)) return;
+  // 이미 상태가 교체된 뒤이므로 정리 실패를 갱신 실패로 보고하지 않는다.
+  const entries = await fs.readdir(base).catch(() => []);
   const keepNames = new Set(
     keepRel.filter((rel): rel is string => !!rel).map((rel) => path.basename(rel)),
   );
-  for (const entry of await fs.readdir(base)) {
+  for (const entry of entries) {
     if (keepNames.has(entry)) continue;
     // Windows 파일 잠금 관용: 삭제 실패는 무시하고 다음 실행에서 재시도
     await fs.remove(path.join(base, entry)).catch(() => {});
